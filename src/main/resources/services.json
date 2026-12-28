@@ -1,0 +1,20 @@
+[
+  {"name": "web-shop", "team": "Storefront", "tier": 1, "description": "The public website", "dependsOn": ["cart", "search", "login"],
+   "runbook": "Switch on the static fallback page, then check cart, search and login."},
+  {"name": "cart", "team": "Checkout", "tier": 1, "description": "Shopping carts and checkout", "dependsOn": ["payments", "stock", "login"],
+   "runbook": "Check the queue depth. If payments is down, switch on pay-later mode."},
+  {"name": "payments", "team": "Payments", "tier": 1, "description": "Card and bank payments", "dependsOn": ["orders-db"],
+   "runbook": "Check the card provider's status page. Fail over to the second provider if errors stay above 5%."},
+  {"name": "stock", "team": "Warehouse", "tier": 2, "description": "Stock levels per warehouse", "dependsOn": ["orders-db"],
+   "runbook": "Restart the sync job. Stock may be up to 15 minutes old without harm."},
+  {"name": "search", "team": "Storefront", "tier": 2, "description": "Product search", "dependsOn": [],
+   "runbook": "Rebuild the index from the last snapshot."},
+  {"name": "login", "team": "Identity", "tier": 1, "description": "Sign-in and sessions", "dependsOn": ["users-db"],
+   "runbook": "Check for a certificate that has expired. Do not clear sessions without asking Identity."},
+  {"name": "reports", "team": "Finance", "tier": 3, "description": "Daily sales reports", "dependsOn": ["orders-db"],
+   "runbook": "Run the job again in the morning. Nobody needs to be woken up."},
+  {"name": "orders-db", "team": "Platform", "tier": 1, "description": "Database with orders", "dependsOn": [],
+   "runbook": "Promote the replica. Tell Payments and Checkout first."},
+  {"name": "users-db", "team": "Platform", "tier": 1, "description": "Database with user accounts", "dependsOn": [],
+   "runbook": "Promote the replica. Tell Identity first."}
+]
