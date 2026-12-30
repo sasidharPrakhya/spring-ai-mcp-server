@@ -72,6 +72,29 @@ class McpServerTests {
     }
 
     @Test
+    void searchNeedsEveryWordInAnyOrder() {
+        assertThat(call("search_services", Map.of("text", "orders database")).structuredContent().toString())
+            .contains("orders-db")
+            .doesNotContain("users-db", "reports");
+    }
+
+    @Test
+    void anEmptySearchIsAnErrorAndNotTheWholeCatalogue() {
+        McpSchema.CallToolResult result = call("search_services", Map.of("text", "  "));
+
+        assertThat(result.isError()).isTrue();
+        assertThat(result.content().toString()).contains("Give a word to look for");
+    }
+
+    @Test
+    void namesIgnoreCaseAndOuterSpaces() {
+        McpSchema.CallToolResult result = call("outage_impact", Map.of("name", " Orders-DB "));
+
+        assertThat(result.isError()).isNotEqualTo(true);
+        assertThat(result.structuredContent().toString()).contains("failed=orders-db", "payments");
+    }
+
+    @Test
     void anUnknownNameGivesTheModelAUsefulError() {
         McpSchema.CallToolResult result = call("get_service", Map.of("name", "basket"));
 

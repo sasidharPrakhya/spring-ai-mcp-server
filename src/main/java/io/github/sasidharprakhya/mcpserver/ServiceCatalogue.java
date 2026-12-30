@@ -3,6 +3,7 @@ package io.github.sasidharprakhya.mcpserver;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayDeque;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.Deque;
@@ -31,7 +32,7 @@ public class ServiceCatalogue {
         try (InputStream in = new ClassPathResource("services.json").getInputStream()) {
             for (ServiceEntry entry : mapper.readValue(in, new TypeReference<List<ServiceEntry>>() {
             })) {
-                this.services.put(entry.name(), entry);
+                this.services.put(key(entry.name()), entry);
             }
         }
         for (ServiceEntry entry : this.services.values()) {
@@ -43,27 +44,35 @@ public class ServiceCatalogue {
         return this.services.values();
     }
 
+    /** Ignores case and outer spaces, because models often write "Orders-DB". */
     public ServiceEntry get(String name) {
-        ServiceEntry entry = this.services.get(name);
+        ServiceEntry entry = this.services.get(key(name));
         if (entry == null) {
             // The model reads this message, so it says how to recover.
             throw new IllegalArgumentException(
-                    "No service named '" + name + "'. Known services: " + String.join(", ", this.services.keySet()));
+                    "No service named '" + name + "'. Known services: " + knownNames());
         }
         return entry;
     }
 
+    /** Services that contain every word, in any order. */
     public List<ServiceEntry> search(String text) {
-        String wanted = text.toLowerCase(Locale.ROOT).strip();
+        if (key(text).isEmpty()) {
+            throw new IllegalArgumentException("Give a word to look for. Known services: " + knownNames());
+        }
+        List<String> words = Arrays.asList(key(text).split("\\s+"));
         return this.services.values()
             .stream()
-            .filter(s -> (s.name() + " " + s.team() + " " + s.description()).toLowerCase(Locale.ROOT).contains(wanted))
+            .filter(s -> {
+                String entry = key(s.name() + " " + s.team() + " " + s.description());
+                return words.stream().allMatch(entry::contains);
+            })
             .toList();
     }
 
     /** Every service that calls this one, directly or through others. */
-    public List<Affected> affectedBy(String name) {
-        get(name);
+    public List<Affected> affectedBy(String service) {
+        String name = get(service).name();
         Map<String, Integer> hops = new LinkedHashMap<>();
         hops.put(name, 0);
         Deque<String> queue = new ArrayDeque<>(List.of(name));
@@ -82,5 +91,13 @@ public class ServiceCatalogue {
             .map(e -> new Affected(e.getKey(), get(e.getKey()).team(), get(e.getKey()).tier(), e.getValue()))
             .sorted(Comparator.comparingInt(Affected::tier).thenComparingInt(Affected::hops))
             .toList();
+    }
+
+    private String knownNames() {
+        return String.join(", ", this.services.values().stream().map(ServiceEntry::name).toList());
+    }
+
+    private static String key(String text) {
+        return text == null ? "" : text.strip().toLowerCase(Locale.ROOT);
     }
 }

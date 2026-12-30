@@ -8,7 +8,7 @@ The catalogue is made-up sample data in `services.json`.
 
 | Kind | Name | Use |
 |---|---|---|
-| Tool | `search_services` | Find services by name, team or description |
+| Tool | `search_services` | Find services by words from their name, team or description |
 | Tool | `get_service` | One service: team, tier, dependencies and runbook |
 | Tool | `outage_impact` | Everything affected by an outage, also through other services |
 | Resource | `runbook://{name}` | What to do when a service is down |
@@ -36,7 +36,7 @@ Then ask: *"orders-db is down. Who should I tell first?"*
 
 - **Locked by default.** Spring AI's MCP endpoint is open to anyone who can reach it. `AccessFilter` asks for a token and rejects browser pages from other sites, which could otherwise call a server on localhost. The app does not start without a token.
 - **Work the model should not do itself.** `outage_impact` follows the dependency chain in Java, so the answer is exact.
-- **Errors that help.** An unknown name returns the list of known names, so the model can correct itself.
+- **Errors that help.** An unknown name returns the list of known names, so the model can correct itself. Case does not matter, so `Orders-DB` works too.
 - **Honest hints.** Every tool is marked read-only, which clients can use when they decide what to ask you about.
 - **Separate layers.** `ServiceCatalogue` knows nothing about MCP. `CatalogueMcp` only describes it to clients.
 
